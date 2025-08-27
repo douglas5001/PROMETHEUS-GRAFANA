@@ -1,0 +1,36 @@
+services:
+  postgres_exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: pg_exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: postgresql://root:sa4r6t6M0o72raes2f37@192.168.0.80:5432/postgres?sslmode=disable
+    ports:
+      - "9187:9187"
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./conf/prometheus:/etc/prometheus:ro
+      - ./data/prometheus:/prometheus   # <-- bind mount
+    depends_on:
+      - postgres_exporter
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./conf/grafana:/etc/grafana/provisioning:ro
+      - ./data/grafana:/var/lib/grafana # <-- bind mount
+    depends_on:
+      - prometheus
